@@ -18,7 +18,7 @@
             <div class="flex flex-col sm:flex-row gap-x-3 sm:gap-x-4">
                 <div class="avatar placeholder h-10 sm:h-12 mb-2 sm:mb-4 shrink-0">
                     <div class="bg-neutral text-neutral-content rounded-full w-10 sm:w-12 ring-2 ring-primary/30 ring-offset-1 ring-offset-base-100 transition-all duration-300 hover:ring-primary">
-                        <NuxtImg src="profile_image.jpg" loading="lazy"/>
+                        <NuxtImg src="/profile_image.jpg" loading="lazy"/>
                     </div>
                 </div>
                 <div class="flex flex-col gap-y-3 sm:gap-y-4 flex-1 min-w-0">
@@ -44,7 +44,7 @@
                         class="overflow-hidden rounded-xl cursor-pointer select-none relative group/img"
                         @dblclick="handleImageDblClick"
                     >
-                        <NuxtImg class="rounded-xl w-full transition-transform duration-500 group-hover/img:scale-[1.02]" width="800px" height="500px" :src="src" loading="lazy"/>
+                        <NuxtImg class="rounded-xl w-full transition-transform duration-500 group-hover/img:scale-[1.02]" width="800px" height="500px" :src="normalizedSrc" loading="lazy"/>
                     </picture>
                     <ShareBox ref="shareBoxRef"/>
                 </div>
@@ -61,6 +61,10 @@
         badges: [],
         is_pinned: boolean
     }>()
+
+    const normalizedSrc = computed(() =>
+        src.startsWith('/') || /^https?:\/\//.test(src) ? src : `/${src}`
+    )
 
     const handleImageDblClick = (event: MouseEvent) => {
         if (shareBoxRef.value) {

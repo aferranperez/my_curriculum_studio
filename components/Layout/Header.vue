@@ -4,7 +4,7 @@
         <div class="w-full aspect-[3.5/1] sm:aspect-[4/1] relative overflow-hidden">
             <picture>
                 <NuxtImg
-                src="https://scdnkijrtsbaxifoqytd.supabase.co/storage/v1/object/public/posts/banner_principal.jfif"
+                src="/banner_principal.jpg"
                 loading="lazy"
                 style="width: 100%; height: 100%; object-fit: cover;"
                 />
@@ -30,7 +30,7 @@
                     <div class="w-24 md:w-28 rounded-full ring-2 ring-primary ring-offset-base-100 ring-offset-2 hover:cursor-pointer transition-all shadow-md">
                         <picture>
                             <NuxtImg
-                                src="https://scdnkijrtsbaxifoqytd.supabase.co/storage/v1/object/public/posts/profile_image.jpg"
+                                src="/profile_image.jpg"
                                 loading="lazy" 
                                 ref="el"
                                 id="fullscreen"

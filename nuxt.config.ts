@@ -24,6 +24,11 @@ export default defineNuxtConfig({
     '@vueuse/nuxt'
   ],
 
+  // Serve static images from public/ directly for Cloudflare Pages/Workers compatibility (no Node/Sharp IPX runtime)
+  image: {
+    provider: 'none'
+  },
+
   routeRules: {
     '/': { redirect: '/feed' },
   },
