@@ -1,110 +1,104 @@
 <template>
-    <div class="card w-full bg-base-100 shadow-xl border border-base-200/50 p-4 sm:p-5 transition-all duration-300 hover:shadow-2xl">
-        <h2 class="text-base sm:text-lg font-bold mb-3 sm:mb-4 inline-flex items-center gap-2">
-            <Icon name="mdi:email-outline" size="1.1em" class="text-primary"/>
-            Send a Message
-        </h2>
-        
-        <form @submit.prevent="handleSubmit" class="flex flex-col gap-2.5 sm:gap-3.5">
-            <div class="form-control">
-                <label class="label py-0.5">
-                    <span class="label-text text-xs font-semibold">Your Name</span>
-                </label>
-                <input 
-                    type="text" 
-                    name="name"
-                    placeholder="John Doe" 
-                    class="input input-bordered input-sm focus:input-primary transition-colors text-xs" 
-                    v-model="name"
-                    required 
-                />
-            </div>
-            
-            <div class="form-control">
-                <label class="label py-0.5">
-                    <span class="label-text text-xs font-semibold">Your Email</span>
-                </label>
-                <input 
-                    type="email" 
-                    name="email"
-                    placeholder="john@example.com" 
-                    class="input input-bordered input-sm focus:input-primary transition-colors text-xs" 
-                    v-model="email"
-                    required 
-                />
-            </div>
-
-            <div class="form-control">
-                <label class="label py-0.5">
-                    <span class="label-text text-xs font-semibold">Message</span>
-                </label>
-                <textarea 
-                    name="message"
-                    placeholder="How can I help you?" 
-                    class="textarea textarea-bordered textarea-sm focus:textarea-primary transition-colors h-24 sm:h-28 text-xs" 
-                    v-model="message"
-                    required
-                ></textarea>
-            </div>
-
-            <!-- Feedback Alerts -->
-            <div v-if="successMessage" class="alert alert-success shadow-lg text-xs py-2 px-3">
-                <span>{{ successMessage }}</span>
-            </div>
-            <div v-if="errorMessage" class="alert alert-error shadow-lg text-xs py-2 px-3">
-                <span>{{ errorMessage }}</span>
-            </div>
-
-            <div class="form-control mt-2">
-                <button 
-                    type="submit" 
-                    :disabled="loading"
-                    class="btn btn-primary btn-sm w-full transition-all duration-300 hover:brightness-90 active:scale-[0.98]"
-                >
-                    <span v-if="loading" class="loading loading-spinner loading-xs"></span>
-                    <span v-else class="flex items-center justify-center gap-1.5 text-xs">
-                        <Icon name="mdi:send" size="1.1em"/>
-                        Send Message
-                    </span>
-                </button>
-            </div>
-        </form>
+  <form
+    class="p-6 rounded-xl border border-base-300 bg-base-200/70 space-y-4"
+    @submit.prevent="handleSubmit"
+  >
+    <div class="space-y-1.5">
+      <label class="block text-xs font-mono text-base-content/65" for="contact-name">name</label>
+      <input
+        id="contact-name"
+        v-model="name"
+        type="text"
+        name="name"
+        placeholder="Your name"
+        required
+        class="w-full px-3 py-2 text-sm rounded-lg border border-base-300 bg-base-100 text-base-content focus:outline-none focus:border-primary"
+      />
     </div>
+
+    <div class="space-y-1.5">
+      <label class="block text-xs font-mono text-base-content/65" for="contact-email">email</label>
+      <input
+        id="contact-email"
+        v-model="email"
+        type="email"
+        name="email"
+        placeholder="you@company.com"
+        required
+        class="w-full px-3 py-2 text-sm rounded-lg border border-base-300 bg-base-100 text-base-content focus:outline-none focus:border-primary"
+      />
+    </div>
+
+    <div class="space-y-1.5">
+      <label class="block text-xs font-mono text-base-content/65" for="contact-message">message</label>
+      <textarea
+        id="contact-message"
+        v-model="message"
+        name="message"
+        rows="4"
+        placeholder="Tell me about the project or role..."
+        required
+        class="w-full px-3 py-2 text-sm rounded-lg border border-base-300 bg-base-100 text-base-content focus:outline-none focus:border-primary"
+      />
+    </div>
+
+    <div
+      v-if="successMessage"
+      class="px-3 py-2 rounded-lg border border-success/40 bg-success/10 text-xs font-mono text-success"
+    >
+      {{ successMessage }}
+    </div>
+    <div
+      v-if="errorMessage"
+      class="px-3 py-2 rounded-lg border border-error/40 bg-error/10 text-xs font-mono text-error"
+    >
+      {{ errorMessage }}
+    </div>
+
+    <button
+      type="submit"
+      :disabled="loading"
+      class="w-full py-2.5 px-4 rounded-lg bg-primary text-primary-content text-xs font-mono font-semibold hover:opacity-90 transition-opacity disabled:opacity-60"
+    >
+      <span v-if="loading">sending...</span>
+      <span v-else>send_message()</span>
+    </button>
+  </form>
 </template>
 
 <script setup lang="ts">
-    const name = ref('')
-    const email = ref('')
-    const message = ref('')
-    const loading = ref(false)
-    const successMessage = ref('')
-    const errorMessage = ref('')
+const name = ref('')
+const email = ref('')
+const message = ref('')
+const loading = ref(false)
+const successMessage = ref('')
+const errorMessage = ref('')
 
-    const handleSubmit = async () => {
-        loading.value = true
-        successMessage.value = ''
-        errorMessage.value = ''
+const handleSubmit = async () => {
+  loading.value = true
+  successMessage.value = ''
+  errorMessage.value = ''
 
-        try {
-            const res = await $fetch('/api/contact', {
-                method: 'POST',
-                body: {
-                    name: name.value,
-                    email: email.value,
-                    message: message.value
-                }
-            })
+  try {
+    const res = await $fetch('/api/contact', {
+      method: 'POST',
+      body: {
+        name: name.value,
+        email: email.value,
+        message: message.value,
+      },
+    })
 
-            if (res) {
-                successMessage.value = 'Thank you! Your message has been sent successfully.'
-                name.value = ''
-                email.value = ''
-                message.value = ''
-            }
-        } catch (err: any) {
-            errorMessage.value = 'Failed to send message. Please try again or write to contact@alejandroferran.dev.'
-        } finally {
-            loading.value = false
-        }
+    if (res) {
+      successMessage.value = '200 OK — Message sent successfully.'
+      name.value = ''
+      email.value = ''
+      message.value = ''
     }
+  } catch {
+    errorMessage.value = 'Failed to send message. Please email alejandroferran@proton.me directly.'
+  } finally {
+    loading.value = false
+  }
+}
 </script>

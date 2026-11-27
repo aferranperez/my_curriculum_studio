@@ -1,6 +1,19 @@
-# Contact
+---
+title: Contact — Alejandro Ferrán
+description: Get in touch regarding cloud infrastructure, DevOps automation, Terraform, or engineering opportunities.
+---
 
-<p class="mb-4 text-xs sm:text-sm leading-relaxed opacity-80">Interested in working together or have any questions? Drop me a message below!</p>
+::contact-page
+---
+title: Get in touch
+email: alejandroferran@proton.me
+phone: +351 930 530 170
+location: Lisbon, Portugal
+---
+#intro
+Open to discussing cloud architecture, Terraform &amp; CI/CD automation, hybrid infrastructure, or DevOps roles. Drop a message or reach out directly.
 
-::contact-form
+#form
+  :::contact-form
+  :::
 ::

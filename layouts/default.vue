@@ -1,20 +1,22 @@
 <template>
-    <div :data-theme="theme?'dark':'light'" class="pb-24 min-h-screen relative">
-        <BaseParticleBackground/>
-        <div class="relative z-10">
-            <LayoutNavBar/>
-            <header class="flex flex-col items-center gap-y-6 sm:gap-y-10 max-w-3xl mx-auto mb-5">
-                <LayoutHeader/>
-                <LayoutMenu/>
-            </header>
-            <main class="flex flex-col px-3 sm:px-6 gap-y-6 sm:gap-y-10 max-w-3xl mx-auto mb-20">
-                <slot/>
-            </main>
-            <LayoutFooter/>
-        </div>
-    </div>
+  <div
+    :data-theme="theme ? 'dark' : 'light'"
+    :class="{ dark: theme }"
+    class="min-h-screen flex flex-col bg-base-100 text-base-content antialiased selection:bg-primary/20 selection:text-primary"
+  >
+    <LayoutNavBar @open-palette="paletteOpen = true" />
+
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+      <slot />
+    </main>
+
+    <LayoutFooter />
+
+    <BaseCommandPalette v-model:open="paletteOpen" />
+  </div>
 </template>
 
 <script setup lang="ts">
-    const theme = useState('theme')
+const theme = useState<boolean>('theme', () => false)
+const paletteOpen = ref(false)
 </script>
