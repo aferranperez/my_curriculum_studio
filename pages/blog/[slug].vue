@@ -124,7 +124,7 @@ const route = useRoute()
 const normalizedPath = computed(() => route.path.replace(/\/+$/, ''))
 
 const { data: doc } = await useAsyncData(
-  () => `blog-post-${normalizedPath.value}`,
+  `blog-post-${normalizedPath.value}`,
   () => queryContent(normalizedPath.value).findOne(),
   { watch: [normalizedPath] }
 )
@@ -136,7 +136,7 @@ watchEffect(() => {
 })
 
 const { data: surround } = await useAsyncData(
-  () => `surround-${normalizedPath.value}`,
+  `surround-${normalizedPath.value}`,
   () =>
     queryContent('/blog')
       .only(['_path', 'title'])

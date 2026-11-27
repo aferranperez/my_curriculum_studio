@@ -23,7 +23,7 @@ const normalizedPath = computed(() =>
 )
 
 const { data: doc } = await useAsyncData(
-  () => `content-page-${normalizedPath.value}`,
+  `content-page-${normalizedPath.value}`,
   () => queryContent(normalizedPath.value).findOne(),
   { watch: [normalizedPath] }
 )
