@@ -1,36 +1,161 @@
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event)
-  const { name, email, message } = body
+  const body = await readBody<{
+    name?: string
+    email?: string
+    message?: string
+    website?: string
+    turnstileToken?: string
+  }>(event)
+
+  // Silently accept honeypot submissions from bots without sending email
+  if (body?.website && body.website.trim().length > 0) {
+    return { success: true }
+  }
+
+  const name = (body?.name || '').trim()
+  const email = (body?.email || '').trim()
+  const message = (body?.message || '').trim()
+  const turnstileToken = (body?.turnstileToken || '').trim()
 
   if (!name || !email || !message) {
     throw createError({
       statusCode: 400,
-      statusMessage: 'Missing required fields',
+      statusMessage: 'Please fill in all required fields.',
     })
   }
 
-  // Cloudflare Workers compatible fetch to FormSubmit API without browser CORS/redirect issues
-  try {
-    const response = await fetch('https://formsubmit.co/ajax/contact@alejandroferran.dev', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify({
-        name,
-        email,
-        message,
-        _subject: `New Portfolio Message from ${name}`
+  if (name.length > 120 || email.length > 254 || message.length > 5000) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'One or more fields exceed the allowed length.',
+    })
+  }
+
+  if (!EMAIL_REGEX.test(email)) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Please provide a valid email address.',
+    })
+  }
+
+  const config = useRuntimeConfig(event)
+  const cfEnv = (event.context.cloudflare?.env || {}) as Record<string, string | undefined>
+
+  const accountId = config.cloudflareAccountId || cfEnv.NUXT_CLOUDFLARE_ACCOUNT_ID || cfEnv.CLOUDFLARE_ACCOUNT_ID || ''
+  const apiToken = config.cloudflareEmailApiToken || cfEnv.NUXT_CLOUDFLARE_EMAIL_API_TOKEN || cfEnv.CLOUDFLARE_EMAIL_API_TOKEN || ''
+  const fromEmail = config.contactFromEmail || cfEnv.NUXT_CONTACT_FROM_EMAIL || cfEnv.CONTACT_FROM_EMAIL || ''
+  const toEmail = config.contactToEmail || cfEnv.NUXT_CONTACT_TO_EMAIL || cfEnv.CONTACT_TO_EMAIL || 'alejandroferran@proton.me'
+  const turnstileSecret = config.turnstileSecretKey || cfEnv.NUXT_TURNSTILE_SECRET_KEY || cfEnv.TURNSTILE_SECRET_KEY || ''
+
+  // Verify Cloudflare Turnstile token when secret key is configured
+  if (turnstileSecret) {
+    if (!turnstileToken) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'Please complete the anti-spam verification.',
       })
+    }
+
+    const remoteIp = getHeader(event, 'cf-connecting-ip') || ''
+    const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        secret: turnstileSecret,
+        response: turnstileToken,
+        ...(remoteIp ? { remoteip: remoteIp } : {}),
+      }),
     })
 
-    const data = await response.json()
-    return { success: true, data }
-  } catch (error: any) {
-    return createError({
+    const verifyData = (await verifyRes.json()) as { success?: boolean }
+    if (!verifyData.success) {
+      throw createError({
+        statusCode: 403,
+        statusMessage: 'Anti-spam verification failed. Please try again.',
+      })
+    }
+  }
+
+  if (!accountId || !apiToken || !fromEmail) {
+    throw createError({
       statusCode: 500,
-      statusMessage: error.message || 'Failed to send message',
+      statusMessage: 'Email service is not configured yet. Please email alejandroferran@proton.me directly.',
     })
+  }
+
+  const safeName = escapeHtml(name)
+  const safeEmail = escapeHtml(email)
+  const safeMessage = escapeHtml(message).replace(/\n/g, '<br>')
+
+  const textBody = [
+    `New portfolio contact message`,
+    `-----------------------------`,
+    `From: ${name} <${email}>`,
+    ``,
+    message,
+  ].join('\n')
+
+  const htmlBody = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; color: #0f172a; line-height: 1.6;">
+      <h2 style="margin: 0 0 12px; font-size: 18px;">New portfolio contact message</h2>
+      <p style="margin: 0 0 16px; font-size: 14px; color: #475569;">
+        <strong>From:</strong> ${safeName} (&lt;${safeEmail}&gt;)
+      </p>
+      <div style="padding: 16px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; font-size: 14px;">
+        ${safeMessage}
+      </div>
+    </div>
+  `.trim()
+
+  const cfRes = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${accountId}/email/sending/send`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: {
+          address: fromEmail,
+          name: 'Alejandro Ferrán Portfolio',
+        },
+        to: toEmail,
+        reply_to: email,
+        subject: `[Portfolio] Message from ${name}`,
+        text: textBody,
+        html: htmlBody,
+      }),
+    }
+  )
+
+  const cfData = (await cfRes.json().catch(() => ({}))) as {
+    success?: boolean
+    result?: { message_id?: string }
+    errors?: Array<{ message?: string }>
+  }
+
+  if (!cfRes.ok || cfData.success === false) {
+    const detail = cfData.errors?.[0]?.message || 'Cloudflare Email Service request failed.'
+    throw createError({
+      statusCode: 502,
+      statusMessage: detail,
+    })
+  }
+
+  return {
+    success: true,
+    messageId: cfData.result?.message_id || null,
   }
 })

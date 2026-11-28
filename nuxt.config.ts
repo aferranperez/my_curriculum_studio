@@ -43,6 +43,17 @@ export default defineNuxtConfig({
     provider: 'none'
   },
 
+  runtimeConfig: {
+    cloudflareAccountId: process.env.NUXT_CLOUDFLARE_ACCOUNT_ID || process.env.CLOUDFLARE_ACCOUNT_ID || '',
+    cloudflareEmailApiToken: process.env.NUXT_CLOUDFLARE_EMAIL_API_TOKEN || process.env.CLOUDFLARE_EMAIL_API_TOKEN || '',
+    contactFromEmail: process.env.NUXT_CONTACT_FROM_EMAIL || process.env.CONTACT_FROM_EMAIL || '',
+    contactToEmail: process.env.NUXT_CONTACT_TO_EMAIL || process.env.CONTACT_TO_EMAIL || 'alejandroferran@proton.me',
+    turnstileSecretKey: process.env.NUXT_TURNSTILE_SECRET_KEY || process.env.TURNSTILE_SECRET_KEY || '',
+    public: {
+      turnstileSiteKey: process.env.NUXT_PUBLIC_TURNSTILE_SITE_KEY || process.env.TURNSTILE_SITE_KEY || '',
+    },
+  },
+
   routeRules: {
     '/feed': { redirect: '/blog' },
     '/about': { redirect: '/cv' },
