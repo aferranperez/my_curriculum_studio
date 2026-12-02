@@ -1,9 +1,10 @@
 # AGENT.md — AI Interaction Rules for My Curriculum Studio
 
-## 🌍 Language
-- **All user-facing text content must be in English** (Markdown, templates, ARIA labels, commit messages)
-- New code comments in English
-- Variable, function, component, and file names in English
+## 🌍 Language (Bilingual: EN / ES)
+- **The site supports English (`en`, default) and Spanish (`es`)** via `composables/useLocale.ts` (`useCookie('site_locale')` + `?lang=en|es`).
+- English Markdown content lives in `content/*.md` and `content/blog/*.md`; Spanish translations live under `content/es/*.md` and `content/es/blog/*.md` using matching slugs.
+- UI strings belong in `composables/useLocale.ts` (never hardcoded in one language).
+- Code comments, variable, function, component, and file names stay in English.
 
 ## 🏗️ Architecture — Content-Driven (MDC)
 - **Never hardcode page content in Vue components.** All text lives in `content/*.md`
@@ -38,7 +39,7 @@
 
 ## ⚠️ Don'ts
 - Don't hardcode content in components — use Markdown + MDC
-- Don't write content in Spanish — English only
+- Keep English (`content/`) and Spanish (`content/es/`) content synced when adding pages or posts
 - Don't add CSS frameworks beyond Tailwind + DaisyUI
 - Don't create `.vue` pages unless content can't serve them
 - Don't modify page transitions without approval

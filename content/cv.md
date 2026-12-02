@@ -8,7 +8,6 @@ description: Cloud Infrastructure & DevOps Engineer based in Lisbon, Portugal.
 name: Alejandro J. Ferrán Pérez
 location: Lisbon, Portugal
 email: alejandroferran@proton.me
-phone: +351 930 530 170
 pdfUrl: /cv-alejandro.pdf
 languages:
   - Spanish · Native

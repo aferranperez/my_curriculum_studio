@@ -4,7 +4,7 @@
       to="/blog"
       class="inline-flex items-center gap-1.5 text-xs font-mono text-base-content/60 hover:text-base-content mb-8 transition-colors"
     >
-      ← cd /blog
+      {{ t.blog.backToBlog }}
     </NuxtLink>
 
     <div v-if="doc" class="grid grid-cols-1 lg:grid-cols-[1fr_210px] gap-10 items-start">
@@ -16,7 +16,7 @@
             <span v-if="doc.type">·</span>
             <span v-if="doc.type" class="text-primary font-semibold">{{ doc.type }}</span>
             <span v-if="doc.readingTime">·</span>
-            <span v-if="doc.readingTime">{{ doc.readingTime }} read</span>
+            <span v-if="doc.readingTime">{{ doc.readingTime }} {{ t.blog.readSuffix }}</span>
           </div>
 
           <h1 class="text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-base-content">
@@ -51,14 +51,14 @@
 
         <!-- Markdown Body -->
         <div class="article-prose pt-8 text-sm sm:text-base leading-7 text-base-content/85">
-          <ContentRenderer :value="doc" />
+          <ContentRenderer :key="doc._path" :value="doc" />
         </div>
 
         <!-- Surround Navigation -->
         <nav
           v-if="prev || next"
           class="mt-12 pt-6 border-t border-base-300 grid grid-cols-1 sm:grid-cols-2 gap-4"
-          aria-label="Article pagination"
+          :aria-label="t.blog.paginationAria"
         >
           <div>
             <NuxtLink
@@ -66,7 +66,7 @@
               :to="prev._path"
               class="group block space-y-1"
             >
-              <span class="text-xs font-mono text-base-content/50">← previous</span>
+              <span class="text-xs font-mono text-base-content/50">{{ t.blog.previous }}</span>
               <div class="text-sm font-medium text-base-content group-hover:text-primary transition-colors">
                 {{ prev.title }}
               </div>
@@ -78,7 +78,7 @@
               :to="next._path"
               class="group block space-y-1"
             >
-              <span class="text-xs font-mono text-base-content/50">next →</span>
+              <span class="text-xs font-mono text-base-content/50">{{ t.blog.next }}</span>
               <div class="text-sm font-medium text-base-content group-hover:text-primary transition-colors">
                 {{ next.title }}
               </div>
@@ -93,7 +93,7 @@
         class="hidden lg:block sticky top-24 space-y-3 border-l border-base-300 pl-4"
       >
         <div class="font-mono text-xs uppercase tracking-wider text-base-content/55 font-semibold">
-          On this page
+          {{ t.blog.onThisPage }}
         </div>
         <ul class="space-y-2 text-xs font-mono text-base-content/65">
           <li v-for="(link, idx) in doc.body.toc.links" :key="link.id">
@@ -110,9 +110,9 @@
 
     <div v-else class="py-12 space-y-3 text-center">
       <p class="font-mono text-xs text-primary uppercase tracking-widest">404</p>
-      <h1 class="text-2xl font-bold">Article not found</h1>
+      <h1 class="text-2xl font-bold">{{ t.blog.notFoundTitle }}</h1>
       <NuxtLink to="/blog" class="inline-block text-xs font-mono text-primary hover:underline">
-        ← cd /blog
+        {{ t.blog.backToBlog }}
       </NuxtLink>
     </div>
   </div>
@@ -120,33 +120,59 @@
 
 <script setup lang="ts">
 const route = useRoute()
+const { locale, t } = useLocale()
 
 const normalizedPath = computed(() => route.path.replace(/\/+$/, ''))
 
 const { data: doc } = await useAsyncData(
-  `blog-post-${normalizedPath.value}`,
-  () => queryContent(normalizedPath.value).findOne(),
-  { watch: [normalizedPath] }
+  `blog-post-${locale.value}-${normalizedPath.value}`,
+  async () => {
+    const primaryPath = locale.value === 'es' ? `/es${normalizedPath.value}` : normalizedPath.value
+    const fallbackPath = locale.value === 'es' ? normalizedPath.value : `/es${normalizedPath.value}`
+
+    const primaryDoc = await queryContent().where({ _path: primaryPath }).findOne().catch(() => null)
+    if (primaryDoc) return primaryDoc
+    return queryContent().where({ _path: fallbackPath }).findOne().catch(() => null)
+  },
+  { watch: [locale, normalizedPath] }
 )
 
-watchEffect(() => {
-  if (doc.value) {
-    useContentHead(doc.value)
-  }
+if (import.meta.server && !doc.value) {
+  const event = useRequestEvent()
+  if (event) setResponseStatus(event, 404)
+}
+
+useSiteSeo({
+  title: () =>
+    doc.value?.title
+      ? `${doc.value.title} — Alejandro Ferrán`
+      : `${t.value.blog.notFoundTitle} — Alejandro Ferrán`,
+  description: () => doc.value?.description || '',
+  path: normalizedPath,
+  type: () => (doc.value ? 'article' : 'website'),
+  image: () => doc.value?.cover,
+  publishedTime: () => doc.value?.date,
+  tags: () => doc.value?.tags,
+  noindex: () => !doc.value,
 })
 
-const { data: surround } = await useAsyncData(
-  `surround-${normalizedPath.value}`,
-  () =>
-    queryContent('/blog')
-      .only(['_path', 'title'])
-      .sort({ date: -1 })
-      .findSurround(normalizedPath.value),
-  { watch: [normalizedPath] }
+const { data: orderedPosts } = await useAsyncData(
+  `blog-surround-${locale.value}-${normalizedPath.value}`,
+  () => fetchLocalizedBlogPosts(locale.value, ['_path', 'title', 'date']),
+  { watch: [locale, normalizedPath] }
 )
 
-const prev = computed(() => surround.value?.[0] || null)
-const next = computed(() => surround.value?.[1] || null)
+const currentIndex = computed(() =>
+  (orderedPosts.value || []).findIndex((p: any) => p._path === normalizedPath.value)
+)
+const prev = computed(() =>
+  currentIndex.value > 0 ? orderedPosts.value?.[currentIndex.value - 1] || null : null
+)
+const next = computed(() =>
+  currentIndex.value >= 0 && currentIndex.value < (orderedPosts.value?.length || 0) - 1
+    ? orderedPosts.value?.[currentIndex.value + 1] || null
+    : null
+)
 </script>
 
 <style scoped>

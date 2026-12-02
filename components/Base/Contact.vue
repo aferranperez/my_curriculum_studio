@@ -1,13 +1,13 @@
 <template>
     <div class="flex gap-3">
-        <NuxtLink to="https://github.com/aferranperez" target="blank"><button class="btn btn-primary btn-circle btn-outline">
+        <NuxtLink to="https://github.com/aferranperez" target="_blank" rel="noopener noreferrer"><button class="btn btn-primary btn-circle btn-outline">
             <Icon
                 name="fa-brands:github"
                 size="1.8em"
             />
         </button></NuxtLink>
 
-        <NuxtLink to="https://linkedin.com/in/alejandro-j-ferran-perez-0685b019a" target="blank"><button class="btn btn-primary btn-circle btn-outline">
+        <NuxtLink to="https://linkedin.com/in/alejandro-j-ferran-perez-0685b019a" target="_blank" rel="noopener noreferrer"><button class="btn btn-primary btn-circle btn-outline">
             <Icon
                 name="fa-brands:linkedin"
                 size="1.8em"

@@ -4,13 +4,13 @@
     <section class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 border-b border-base-300">
       <div class="space-y-2">
         <p class="font-mono text-xs uppercase tracking-widest text-primary font-semibold">
-          03 / Curriculum Vitae
+          {{ t.cv.eyebrow }}
         </p>
         <h1 class="text-3xl font-bold tracking-tight text-base-content">
           {{ name }}
         </h1>
         <p class="text-xs sm:text-sm text-base-content/65 font-mono">
-          {{ location }} · {{ email }} · {{ phone }}
+          {{ location }} · {{ email }}
         </p>
       </div>
       <a
@@ -19,14 +19,14 @@
         download
         class="self-start sm:self-auto px-3.5 py-2 rounded-lg border border-base-300 bg-base-200 text-xs font-mono font-medium hover:border-primary transition-colors"
       >
-        ↓ download_cv.pdf
+        {{ t.cv.downloadPdf }}
       </a>
     </section>
 
     <!-- Summary -->
     <section class="space-y-2 max-w-3xl">
       <h2 class="font-mono text-xs uppercase tracking-wider text-base-content/60 font-semibold">
-        # Summary
+        {{ t.cv.summary }}
       </h2>
       <div class="text-sm sm:text-base leading-7 text-base-content/90">
         <slot name="summary" />
@@ -36,7 +36,7 @@
     <!-- Technical Stack -->
     <section class="space-y-4">
       <h2 class="font-mono text-xs uppercase tracking-wider text-base-content/60 font-semibold">
-        # Technical Stack
+        {{ t.cv.skills }}
       </h2>
       <div class="divide-y divide-base-300 border-y border-base-300">
         <slot name="skills" />
@@ -46,7 +46,7 @@
     <!-- Professional Experience -->
     <section class="space-y-6">
       <h2 class="font-mono text-xs uppercase tracking-wider text-base-content/60 font-semibold">
-        # Experience
+        {{ t.cv.experience }}
       </h2>
       <div class="space-y-8">
         <slot name="experience" />
@@ -57,7 +57,7 @@
     <section class="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-6 border-t border-base-300">
       <div class="space-y-1.5">
         <h2 class="font-mono text-xs uppercase tracking-wider text-base-content/60 font-semibold">
-          # Education
+          {{ t.cv.education }}
         </h2>
         <div class="text-sm text-base-content/85 space-y-1">
           <slot name="education" />
@@ -65,7 +65,7 @@
       </div>
       <div class="space-y-2">
         <h2 class="font-mono text-xs uppercase tracking-wider text-base-content/60 font-semibold">
-          # Languages
+          {{ t.cv.languages }}
         </h2>
         <div class="flex flex-wrap gap-2">
           <span
@@ -82,12 +82,13 @@
 </template>
 
 <script setup lang="ts">
+const { t } = useLocale()
+
 withDefaults(
   defineProps<{
     name?: string
     location?: string
     email?: string
-    phone?: string
     pdfUrl?: string
     languages?: string[]
   }>(),
@@ -95,7 +96,6 @@ withDefaults(
     name: 'Alejandro J. Ferrán Pérez',
     location: 'Lisbon, Portugal',
     email: 'alejandroferran@proton.me',
-    phone: '+351 930 530 170',
     pdfUrl: '/cv-alejandro.pdf',
     languages: () => ['Spanish · Native', 'English · B1', 'Portuguese · B1'],
   }

@@ -1,5 +1,5 @@
 <template>
-    <label class="swap swap-rotate cursor-pointer select-none p-2 rounded-full hover:bg-base-200/50 transition-colors">
+    <label class="swap swap-rotate cursor-pointer select-none p-2 rounded-full hover:bg-base-200/50 transition-colors shrink-0">
         <!-- this hidden checkbox controls the state -->
         <input 
             type="checkbox" 

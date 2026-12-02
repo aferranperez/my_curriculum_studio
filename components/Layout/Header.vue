@@ -40,7 +40,7 @@
                     </div>
                 </div>
                 <!-- Enlace para el perfil de Linkedin -->
-                <NuxtLink to="https://linkedin.com/in/alejandro-j-ferran-perez-0685b019a" target="blank">
+                <NuxtLink to="https://linkedin.com/in/alejandro-j-ferran-perez-0685b019a" target="_blank" rel="noopener noreferrer">
                     <button class="btn btn-primary btn-sm gap-1.5 px-3">
                         <span class="text-xs sm:text-sm">Follow</span>
                         <Icon

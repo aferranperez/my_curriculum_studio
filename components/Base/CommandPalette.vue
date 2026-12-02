@@ -15,7 +15,7 @@
             ref="inputRef"
             v-model="query"
             type="text"
-            placeholder="Jump to page or search engineering notes..."
+            :placeholder="t.palette.placeholder"
             class="w-full bg-transparent text-sm font-mono focus:outline-none placeholder:text-base-content/40"
           />
           <button
@@ -32,7 +32,7 @@
             v-if="results.length === 0"
             class="p-4 text-xs font-mono text-base-content/60"
           >
-            No matches for "{{ query }}"
+            {{ t.palette.noMatches }} "{{ query }}"
           </div>
           <button
             v-for="item in results"
@@ -53,31 +53,31 @@
 <script setup lang="ts">
 const open = defineModel<boolean>('open', { default: false })
 const router = useRouter()
+const { locale, t } = useLocale()
 const query = ref('')
 const inputRef = ref<HTMLInputElement | null>(null)
 
-const { data: posts } = await useAsyncData('palette-blog-posts', () =>
-  queryContent('/blog')
-    .only(['_path', 'title', 'date', 'type', 'tags'])
-    .sort({ date: -1 })
-    .find()
+const { data: posts } = await useAsyncData(
+  `palette-blog-posts-${locale.value}`,
+  () => fetchLocalizedBlogPosts(locale.value, ['_path', 'title', 'date', 'type', 'tags']),
+  { watch: [locale] }
 )
 
-const staticPages = [
-  { label: '01. Home', sub: 'Overview & hybrid architecture', to: '/' },
-  { label: '02. Blog & Runbooks', sub: 'Articles, architecture notes & TILs', to: '/blog' },
-  { label: '03. Curriculum Vitae', sub: 'Experience, technical stack & education', to: '/cv' },
-  { label: '04. Contact', sub: 'alejandroferran@proton.me', to: '/contact' },
-]
+const staticPages = computed(() => [
+  { label: t.value.palette.pages.home.label, sub: t.value.palette.pages.home.sub, to: '/' },
+  { label: t.value.palette.pages.blog.label, sub: t.value.palette.pages.blog.sub, to: '/blog' },
+  { label: t.value.palette.pages.cv.label, sub: t.value.palette.pages.cv.sub, to: '/cv' },
+  { label: t.value.palette.pages.contact.label, sub: t.value.palette.pages.contact.sub, to: '/contact' },
+])
 
 const results = computed(() => {
   const q = query.value.trim().toLowerCase()
   const blogItems = (posts.value || []).map((p: any) => ({
     label: p.title || p._path,
-    sub: `${p.date || ''} · ${p.type || 'Article'}${p.tags?.length ? ' · #' + p.tags.join(' #') : ''}`,
+    sub: `${p.date || ''} · ${p.type || t.value.palette.articleFallback}${p.tags?.length ? ' · #' + p.tags.join(' #') : ''}`,
     to: p._path,
   }))
-  const all = [...staticPages, ...blogItems]
+  const all = [...staticPages.value, ...blogItems]
   if (!q) return all
   return all.filter(
     (item) => item.label.toLowerCase().includes(q) || item.sub.toLowerCase().includes(q)

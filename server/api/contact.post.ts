@@ -1,5 +1,42 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+// In-isolate sliding-window rate limiter aligned with Cloudflare Free WAF (5 req / 10s per IP).
+// Complements the edge WAF Rate Limiting Rule as defense-in-depth.
+const RATE_LIMIT_MAX = 5
+const RATE_LIMIT_WINDOW_MS = 10_000
+const ipHits = new Map<string, number[]>()
+
+function checkRateLimit(ip: string): boolean {
+  const now = Date.now()
+  const cutoff = now - RATE_LIMIT_WINDOW_MS
+
+  // Prune stale keys periodically to bound memory inside the isolate
+  if (ipHits.size > 500) {
+    for (const [key, stamps] of ipHits.entries()) {
+      const fresh = stamps.filter((ts) => ts > cutoff)
+      if (fresh.length) ipHits.set(key, fresh)
+      else ipHits.delete(key)
+    }
+  }
+
+  const recent = (ipHits.get(ip) || []).filter((ts) => ts > cutoff)
+  if (recent.length >= RATE_LIMIT_MAX) {
+    ipHits.set(ip, recent)
+    return false
+  }
+  recent.push(now)
+  ipHits.set(ip, recent)
+  return true
+}
+
+function asString(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
+
+function stripControlChars(input: string): string {
+  return input.replace(/[\r\n\t]+/g, ' ').trim()
+}
+
 function escapeHtml(input: string): string {
   return input
     .replace(/&/g, '&amp;')
@@ -9,24 +46,69 @@ function escapeHtml(input: string): string {
     .replace(/'/g, '&#39;')
 }
 
+function extractHostname(urlOrHost: string): string {
+  try {
+    return new URL(urlOrHost).hostname.toLowerCase()
+  } catch {
+    return ''
+  }
+}
+
 export default defineEventHandler(async (event) => {
-  const body = await readBody<{
-    name?: string
-    email?: string
-    message?: string
-    website?: string
-    turnstileToken?: string
-  }>(event)
+  setHeader(event, 'Cache-Control', 'no-store')
+
+  const config = useRuntimeConfig(event)
+  const cfEnv = (event.context.cloudflare?.env || {}) as Record<string, string | undefined>
+  const requestUrl = getRequestURL(event)
+
+  // Verify Origin header against expected host(s) to block cross-site POST abuse
+  const originHeader = getHeader(event, 'origin')
+  if (originHeader) {
+    const originHost = extractHostname(originHeader)
+    const allowedHosts = new Set<string>([requestUrl.hostname.toLowerCase()])
+    const configuredSiteUrl = (config.public.siteUrl || '').trim()
+    if (configuredSiteUrl) {
+      const configuredHost = extractHostname(configuredSiteUrl)
+      if (configuredHost) allowedHosts.add(configuredHost)
+    }
+    if (!originHost || !allowedHosts.has(originHost)) {
+      throw createError({
+        statusCode: 403,
+        statusMessage: 'Forbidden origin.',
+      })
+    }
+  }
+
+  // Per-IP sliding-window rate limit (5 requests / 10 seconds)
+  const clientIp =
+    getHeader(event, 'cf-connecting-ip') ||
+    getHeader(event, 'x-forwarded-for')?.split(',')[0]?.trim() ||
+    'unknown'
+  if (!checkRateLimit(clientIp)) {
+    setHeader(event, 'Retry-After', String(Math.ceil(RATE_LIMIT_WINDOW_MS / 1000)))
+    throw createError({
+      statusCode: 429,
+      statusMessage: 'Too many requests. Please wait a few seconds and try again.',
+    })
+  }
+
+  const rawBody = await readBody<Record<string, unknown> | null>(event).catch(() => null)
+  if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Invalid request payload.',
+    })
+  }
 
   // Silently accept honeypot submissions from bots without sending email
-  if (body?.website && body.website.trim().length > 0) {
+  if (asString(rawBody.website).trim().length > 0) {
     return { success: true }
   }
 
-  const name = (body?.name || '').trim()
-  const email = (body?.email || '').trim()
-  const message = (body?.message || '').trim()
-  const turnstileToken = (body?.turnstileToken || '').trim()
+  const name = stripControlChars(asString(rawBody.name))
+  const email = stripControlChars(asString(rawBody.email))
+  const message = asString(rawBody.message).trim()
+  const turnstileToken = asString(rawBody.turnstileToken).trim()
 
   if (!name || !email || !message) {
     throw createError({
@@ -49,16 +131,23 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const config = useRuntimeConfig(event)
-  const cfEnv = (event.context.cloudflare?.env || {}) as Record<string, string | undefined>
-
   const accountId = config.cloudflareAccountId || cfEnv.NUXT_CLOUDFLARE_ACCOUNT_ID || cfEnv.CLOUDFLARE_ACCOUNT_ID || ''
   const apiToken = config.cloudflareEmailApiToken || cfEnv.NUXT_CLOUDFLARE_EMAIL_API_TOKEN || cfEnv.CLOUDFLARE_EMAIL_API_TOKEN || ''
   const fromEmail = config.contactFromEmail || cfEnv.NUXT_CONTACT_FROM_EMAIL || cfEnv.CONTACT_FROM_EMAIL || ''
   const toEmail = config.contactToEmail || cfEnv.NUXT_CONTACT_TO_EMAIL || cfEnv.CONTACT_TO_EMAIL || 'alejandroferran@proton.me'
   const turnstileSecret = config.turnstileSecretKey || cfEnv.NUXT_TURNSTILE_SECRET_KEY || cfEnv.TURNSTILE_SECRET_KEY || ''
+  const turnstileSiteKey = (config.public.turnstileSiteKey || '').trim()
 
-  // Verify Cloudflare Turnstile token when secret key is configured
+  // Fail closed if Turnstile is enabled on the frontend but secret key is missing on the server
+  if (turnstileSiteKey && !turnstileSecret) {
+    console.error('[contact] NUXT_PUBLIC_TURNSTILE_SITE_KEY is set without NUXT_TURNSTILE_SECRET_KEY.')
+    throw createError({
+      statusCode: 500,
+      statusMessage: 'Anti-spam service is temporarily unavailable. Please email alejandroferran@proton.me directly.',
+    })
+  }
+
+  // Verify Cloudflare Turnstile token and hostname when secret key is configured
   if (turnstileSecret) {
     if (!turnstileToken) {
       throw createError({
@@ -78,8 +167,26 @@ export default defineEventHandler(async (event) => {
       }),
     })
 
-    const verifyData = (await verifyRes.json()) as { success?: boolean }
-    if (!verifyData.success) {
+    const verifyData = (await verifyRes.json().catch(() => ({}))) as {
+      success?: boolean
+      hostname?: string
+    }
+
+    const expectedHosts = new Set<string>([requestUrl.hostname.toLowerCase()])
+    const configuredSiteUrl = (config.public.siteUrl || '').trim()
+    if (configuredSiteUrl) {
+      const configuredHost = extractHostname(configuredSiteUrl)
+      if (configuredHost) expectedHosts.add(configuredHost)
+    }
+
+    const isLocalHost =
+      requestUrl.hostname === 'localhost' || requestUrl.hostname === '127.0.0.1'
+    const hostnameMatches =
+      isLocalHost ||
+      !verifyData.hostname ||
+      expectedHosts.has(verifyData.hostname.toLowerCase())
+
+    if (!verifyData.success || !hostnameMatches) {
       throw createError({
         statusCode: 403,
         statusMessage: 'Anti-spam verification failed. Please try again.',
@@ -99,10 +206,10 @@ export default defineEventHandler(async (event) => {
   const safeMessage = escapeHtml(message).replace(/\n/g, '<br>')
 
   const textBody = [
-    `New portfolio contact message`,
-    `-----------------------------`,
+    'New portfolio contact message',
+    '-----------------------------',
     `From: ${name} <${email}>`,
-    ``,
+    '',
     message,
   ].join('\n')
 
@@ -119,7 +226,7 @@ export default defineEventHandler(async (event) => {
   `.trim()
 
   const cfRes = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${accountId}/email/sending/send`,
+    `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/email/sending/send`,
     {
       method: 'POST',
       headers: {
@@ -147,10 +254,10 @@ export default defineEventHandler(async (event) => {
   }
 
   if (!cfRes.ok || cfData.success === false) {
-    const detail = cfData.errors?.[0]?.message || 'Cloudflare Email Service request failed.'
+    console.error('[contact] Cloudflare Email Service error:', cfRes.status, cfData.errors)
     throw createError({
       statusCode: 502,
-      statusMessage: detail,
+      statusMessage: 'Unable to send message right now. Please email alejandroferran@proton.me directly.',
     })
   }
 

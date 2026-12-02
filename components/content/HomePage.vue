@@ -17,13 +17,13 @@
             to="/blog"
             class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-content font-mono text-xs font-semibold hover:opacity-90 transition-opacity"
           >
-            read_blog() →
+            {{ t.home.readBlog }}
           </NuxtLink>
           <NuxtLink
             to="/cv"
             class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-base-300 bg-base-200 text-base-content font-mono text-xs font-medium hover:border-primary transition-colors"
           >
-            open_cv
+            {{ t.home.openCv }}
           </NuxtLink>
         </div>
       </div>
@@ -36,7 +36,7 @@
     <!-- Knowledge Domains -->
     <section v-if="domainCounts.length" class="space-y-3">
       <div class="font-mono text-xs uppercase tracking-wider text-base-content/60 font-semibold">
-        Documenting &amp; Building Across
+        {{ t.home.domainsHeading }}
       </div>
       <div class="flex flex-wrap gap-2">
         <NuxtLink
@@ -55,10 +55,10 @@
     <section class="space-y-4">
       <div class="flex items-baseline justify-between">
         <h2 class="text-base font-semibold tracking-tight font-mono text-base-content">
-          <span class="text-primary">#</span> Recent Engineering Log
+          <span class="text-primary">#</span> {{ t.home.recentHeading }}
         </h2>
         <NuxtLink to="/blog" class="text-xs font-mono text-primary hover:underline">
-          view all ({{ allPosts.length }}) →
+          {{ t.home.viewAll }} ({{ allPosts.length }}) →
         </NuxtLink>
       </div>
 
@@ -89,7 +89,7 @@
             </p>
           </div>
           <div class="font-mono text-xs text-base-content/55 whitespace-nowrap">
-            {{ post.readingTime || '4 min' }}
+            {{ post.readingTime || t.home.defaultReadTime }}
           </div>
         </NuxtLink>
       </div>
@@ -109,11 +109,12 @@ withDefaults(
   }
 )
 
-const { data: postsData } = await useAsyncData('home-recent-posts', () =>
-  queryContent('/blog')
-    .only(['_path', 'title', 'description', 'date', 'type', 'readingTime', 'tags'])
-    .sort({ date: -1 })
-    .find()
+const { locale, t } = useLocale()
+
+const { data: postsData } = await useAsyncData(
+  `home-recent-posts-${locale.value}`,
+  () => fetchLocalizedBlogPosts(locale.value),
+  { watch: [locale] }
 )
 
 const allPosts = computed(() => postsData.value || [])

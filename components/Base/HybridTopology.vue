@@ -16,21 +16,21 @@
           {{ tab.label }}
         </button>
       </div>
-      <span class="hidden sm:inline font-mono text-[11px] text-base-content/50">interactive</span>
+      <span class="hidden sm:inline font-mono text-[11px] text-base-content/50">{{ t.topology.interactive }}</span>
     </div>
 
     <!-- Tab 1: Animated Hybrid Cloud Topology -->
     <div v-if="activeTab === 'topology'" class="p-4 space-y-3">
       <div class="flex items-center justify-between text-xs font-mono text-base-content/60">
         <span>hybrid-cloud-topology.svg</span>
-        <span class="text-primary">hover or click a node</span>
+        <span class="text-primary">{{ t.topology.hint }}</span>
       </div>
 
       <svg
         viewBox="0 0 460 232"
         class="w-full h-auto select-none"
         role="img"
-        aria-label="Interactive Hybrid Cloud Architecture Diagram"
+        :aria-label="t.topology.ariaLabel"
       >
         <defs>
           <path id="p-edge-azure" d="M 128 40 L 174 40" />
@@ -246,9 +246,9 @@
     <!-- Tab 2: Terraform HCL Profile -->
     <div v-else-if="activeTab === 'terraform'" class="p-4 overflow-x-auto">
       <pre class="font-mono text-xs leading-6 text-base-content/90"><code><span class="text-primary font-semibold">resource</span> "engineer_profile" "alejandro" {
-  role       = "Cloud Infrastructure &amp; DevOps Engineer"
-  location   = "Lisbon, Portugal"
-  experience = "4+ years"
+  role       = "{{ t.topology.tfRole }}"
+  location   = "{{ t.topology.tfLocation }}"
+  experience = "{{ t.topology.tfExperience }}"
 
   cloud_platforms = ["Microsoft Azure", "AWS", "Cloudflare"]
   iac_and_cicd    = ["Terraform", "Azure DevOps", "GitHub Actions"]
@@ -263,11 +263,11 @@
       <div><span class="text-primary font-semibold">$</span> whoami --verbose</div>
       <div class="text-base-content/75 pl-2 space-y-0.5">
         <div>name.......: Alejandro J. Ferrán Pérez</div>
-        <div>current....: Newhotel Software (Cloud &amp; Automation)</div>
-        <div>background.: B.Sc. Telecom &amp; Electronics Eng. (CUJAE)</div>
+        <div>current....: {{ t.topology.cliCurrent }}</div>
+        <div>background.: {{ t.topology.cliBackground }}</div>
         <div>focus......: Azure · Terraform · Hybrid Hyper-V · Python</div>
-        <div>languages..: Spanish (Native), English (B1), Portuguese (B1)</div>
-        <div>principle..: "If a task repeats, automate it."</div>
+        <div>languages..: {{ t.topology.cliLanguages }}</div>
+        <div>principle..: {{ t.topology.cliPrinciple }}</div>
       </div>
     </div>
   </div>
@@ -275,6 +275,8 @@
 
 <script setup lang="ts">
 type NodeId = 'edge' | 'azure' | 'cicd' | 'onprem' | 'obs'
+
+const { t } = useLocale()
 
 const tabs = [
   { id: 'topology', label: 'topology.svg' },
@@ -294,41 +296,19 @@ const edges = [
   { id: 'onprem-obs' },
 ]
 
-const nodes: Record<NodeId, { title: string; flow: string; edges: string[]; detail: string }> = {
-  edge: {
-    title: 'Edge & Ingress',
-    flow: 'HTTPS / Geo-filter → Azure',
-    edges: ['edge-azure'],
-    detail: 'Cloudflare Workers geo-filtering, Azure Front Door, Application Gateway, TLS termination & firewall rules.',
-  },
-  azure: {
-    title: 'Microsoft Azure (Terraform)',
-    flow: 'Edge ↔ Azure ↔ On-Prem',
-    edges: ['edge-azure', 'cicd-azure', 'azure-onprem', 'azure-obs'],
-    detail: 'Production VMs, App Services, ACR, APIM, NSGs, Key Vault, Service Bus & Blob Storage brought under modular Terraform baselines.',
-  },
-  cicd: {
-    title: 'CI/CD & Infrastructure as Code',
-    flow: 'YAML Pipeline → Azure',
-    edges: ['cicd-azure'],
-    detail: 'Azure DevOps YAML pipelines with GitHub triggers, self-hosted agent pools, SonarQube quality gates & Terraform state import.',
-  },
-  onprem: {
-    title: 'On-Premises Hyper-V & Linux',
-    flow: 'Azure ↔ Hyper-V → Metrics',
-    edges: ['azure-onprem', 'onprem-obs'],
-    detail: 'Hyper-V clusters, Linux VMs with Docker, Nginx & Caddy reverse proxies, hardened networking & Oracle DB workloads.',
-  },
-  obs: {
-    title: 'Observability & Alerting',
-    flow: 'Scrape → Dashboards & Alerts',
-    edges: ['azure-obs', 'onprem-obs'],
-    detail: 'Prometheus scraping Oracle DB & container metrics across hybrid nodes, with centralized Grafana dashboards and alerting.',
-  },
+const nodeEdges: Record<NodeId, string[]> = {
+  edge: ['edge-azure'],
+  azure: ['edge-azure', 'cicd-azure', 'azure-onprem', 'azure-obs'],
+  cicd: ['cicd-azure'],
+  onprem: ['azure-onprem', 'onprem-obs'],
+  obs: ['azure-obs', 'onprem-obs'],
 }
 
 const activeNodeId = computed<NodeId>(() => hoveredNodeId.value ?? selectedNodeId.value)
-const activeNode = computed(() => nodes[activeNodeId.value])
+const activeNode = computed(() => ({
+  ...t.value.topology.nodes[activeNodeId.value],
+  edges: nodeEdges[activeNodeId.value],
+}))
 </script>
 
 <style scoped>

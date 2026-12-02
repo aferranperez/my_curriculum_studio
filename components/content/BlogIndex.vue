@@ -18,7 +18,7 @@
         <input
           v-model="search"
           type="text"
-          placeholder="grep articles (e.g. terraform, azure, python, linux)..."
+          :placeholder="t.blog.searchPlaceholder"
           class="flex-1 px-3.5 py-2 text-xs sm:text-sm font-mono rounded-lg border border-base-300 bg-base-200 text-base-content placeholder:text-base-content/40 focus:outline-none focus:border-primary"
         />
         <div class="inline-flex rounded-lg border border-base-300 bg-base-200 p-0.5 self-start overflow-x-auto">
@@ -32,7 +32,7 @@
               : 'text-base-content/70 hover:text-base-content'"
             @click="typeFilter = type"
           >
-            {{ type }}
+            {{ type === 'All' ? t.blog.allType : type }}
           </button>
         </div>
       </div>
@@ -48,7 +48,7 @@
             : 'border-base-300 text-base-content/65 hover:text-base-content'"
           @click="tagFilter = tag"
         >
-          {{ tag === 'All' ? 'all' : `#${tag}` }}
+          {{ tag === 'All' ? t.blog.all : `#${tag}` }}
         </button>
       </div>
     </div>
@@ -58,13 +58,13 @@
       v-if="filteredPosts.length === 0"
       class="py-12 text-center text-xs font-mono text-base-content/60 border border-dashed border-base-300 rounded-lg"
     >
-      0 results found.
+      {{ t.blog.noResults }}
       <button
         type="button"
         class="text-primary underline ml-1"
         @click="resetFilters"
       >
-        reset_filters()
+        {{ t.blog.resetFilters }}
       </button>
     </div>
 
@@ -81,7 +81,7 @@
           <span v-if="post.type">·</span>
           <span v-if="post.type" class="text-primary font-semibold">{{ post.type }}</span>
           <span v-if="post.readingTime">·</span>
-          <span v-if="post.readingTime">{{ post.readingTime }} read</span>
+          <span v-if="post.readingTime">{{ post.readingTime }} {{ t.blog.readSuffix }}</span>
         </div>
         <h2 class="text-lg font-semibold text-base-content group-hover:text-primary transition-colors">
           {{ post.title }}
@@ -116,6 +116,7 @@ withDefaults(
 )
 
 const route = useRoute()
+const { locale, t } = useLocale()
 const search = ref('')
 const typeFilter = ref('All')
 const tagFilter = ref(typeof route.query.tag === 'string' ? route.query.tag : 'All')
@@ -129,11 +130,10 @@ watch(
 
 const postTypes = ['All', 'Architecture', 'Deep Dive', 'TIL']
 
-const { data: postsData } = await useAsyncData('blog-index-posts', () =>
-  queryContent('/blog')
-    .only(['_path', 'title', 'description', 'date', 'type', 'readingTime', 'tags'])
-    .sort({ date: -1 })
-    .find()
+const { data: postsData } = await useAsyncData(
+  `blog-index-posts-${locale.value}`,
+  () => fetchLocalizedBlogPosts(locale.value),
+  { watch: [locale] }
 )
 
 const posts = computed(() => postsData.value || [])

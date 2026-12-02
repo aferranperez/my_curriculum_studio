@@ -7,7 +7,6 @@ description: Get in touch regarding cloud infrastructure, DevOps automation, Ter
 ---
 title: Get in touch
 email: alejandroferran@proton.me
-phone: +351 930 530 170
 location: Lisbon, Portugal
 ---
 #intro

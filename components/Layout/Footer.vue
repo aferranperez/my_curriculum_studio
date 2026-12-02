@@ -3,7 +3,7 @@
     <div class="max-w-5xl mx-auto px-4 sm:px-6 py-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs font-mono text-base-content/60">
       <div>
         <span class="text-base-content font-semibold">Alejandro J. Ferrán Pérez</span>
-        <span> · Cloud Infrastructure &amp; DevOps · Lisbon, PT</span>
+        <span> · {{ t.footer.role }} · {{ t.footer.location }}</span>
       </div>
       <div class="flex items-center gap-4">
         <a
@@ -26,7 +26,7 @@
           href="mailto:alejandroferran@proton.me"
           class="hover:text-base-content transition-colors"
         >
-          email
+          {{ t.footer.email }}
         </a>
       </div>
     </div>
@@ -34,5 +34,5 @@
 </template>
 
 <script setup lang="ts">
-// Minimal editorial footer with direct engineering profile links
+const { t } = useLocale()
 </script>

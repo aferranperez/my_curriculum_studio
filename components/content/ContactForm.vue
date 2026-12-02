@@ -17,42 +17,42 @@
     </div>
 
     <div class="space-y-1.5">
-      <label class="block text-xs font-mono text-base-content/65" for="contact-name">name</label>
+      <label class="block text-xs font-mono text-base-content/65" for="contact-name">{{ t.contact.form.name }}</label>
       <input
         id="contact-name"
         v-model="name"
         type="text"
         name="name"
         maxlength="120"
-        placeholder="Your name"
+        :placeholder="t.contact.form.namePlaceholder"
         required
         class="w-full px-3 py-2 text-sm rounded-lg border border-base-300 bg-base-100 text-base-content focus:outline-none focus:border-primary"
       />
     </div>
 
     <div class="space-y-1.5">
-      <label class="block text-xs font-mono text-base-content/65" for="contact-email">email</label>
+      <label class="block text-xs font-mono text-base-content/65" for="contact-email">{{ t.contact.form.email }}</label>
       <input
         id="contact-email"
         v-model="email"
         type="email"
         name="email"
         maxlength="254"
-        placeholder="you@company.com"
+        :placeholder="t.contact.form.emailPlaceholder"
         required
         class="w-full px-3 py-2 text-sm rounded-lg border border-base-300 bg-base-100 text-base-content focus:outline-none focus:border-primary"
       />
     </div>
 
     <div class="space-y-1.5">
-      <label class="block text-xs font-mono text-base-content/65" for="contact-message">message</label>
+      <label class="block text-xs font-mono text-base-content/65" for="contact-message">{{ t.contact.form.message }}</label>
       <textarea
         id="contact-message"
         v-model="message"
         name="message"
         rows="4"
         maxlength="5000"
-        placeholder="Tell me about the project or role..."
+        :placeholder="t.contact.form.messagePlaceholder"
         required
         class="w-full px-3 py-2 text-sm rounded-lg border border-base-300 bg-base-100 text-base-content focus:outline-none focus:border-primary"
       />
@@ -81,8 +81,8 @@
       :disabled="loading || (Boolean(turnstileSiteKey) && !turnstileToken)"
       class="w-full py-2.5 px-4 rounded-lg bg-primary text-primary-content text-xs font-mono font-semibold hover:opacity-90 transition-opacity disabled:opacity-60"
     >
-      <span v-if="loading">sending...</span>
-      <span v-else>send_message()</span>
+      <span v-if="loading">{{ t.contact.form.sending }}</span>
+      <span v-else>{{ t.contact.form.submit }}</span>
     </button>
   </form>
 </template>
@@ -109,6 +109,7 @@ declare global {
 
 const config = useRuntimeConfig()
 const theme = useState<boolean>('theme', () => false)
+const { t } = useLocale()
 const turnstileSiteKey = computed(() => config.public.turnstileSiteKey || '')
 
 const name = ref('')
@@ -197,7 +198,7 @@ const handleSubmit = async () => {
     })
 
     if (res) {
-      successMessage.value = '200 OK — Message sent successfully.'
+      successMessage.value = t.value.contact.form.success
       name.value = ''
       email.value = ''
       message.value = ''
@@ -210,7 +211,7 @@ const handleSubmit = async () => {
   } catch (err: any) {
     errorMessage.value =
       err?.data?.statusMessage ||
-      'Failed to send message. Please email alejandroferran@proton.me directly.'
+      t.value.contact.form.fallbackError
     if (widgetId.value && window.turnstile) {
       window.turnstile.reset(widgetId.value)
       turnstileToken.value = ''
