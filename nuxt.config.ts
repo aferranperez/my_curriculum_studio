@@ -57,6 +57,7 @@ export default defineNuxtConfig({
     public: {
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || process.env.SITE_URL || '',
       turnstileSiteKey: process.env.NUXT_PUBLIC_TURNSTILE_SITE_KEY || process.env.TURNSTILE_SITE_KEY || '',
+      cfWebAnalyticsToken: process.env.NUXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN || process.env.CF_WEB_ANALYTICS_TOKEN || '',
     },
   },
 
@@ -69,11 +70,11 @@ export default defineNuxtConfig({
         'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
         'Content-Security-Policy': [
           "default-src 'self'",
-          "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+          "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://static.cloudflareinsights.com",
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
           "font-src 'self' https://fonts.gstatic.com data:",
           "img-src 'self' data: https:",
-          "connect-src 'self' https://challenges.cloudflare.com https://api.iconify.design",
+          "connect-src 'self' https://challenges.cloudflare.com https://api.iconify.design https://cloudflareinsights.com",
           "frame-src https://challenges.cloudflare.com",
           "frame-ancestors 'none'",
           "object-src 'none'",
