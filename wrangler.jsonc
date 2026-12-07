@@ -1,0 +1,58 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "my-curriculum-studio",
+  "main": ".output/server/index.mjs",
+  "compatibility_date": "2026-12-07",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": ".output/public",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "routes": [
+    {
+      "pattern": "alejandroferran.dev",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.alejandroferran.dev",
+      "custom_domain": true
+    },
+    {
+      // Preview-only custom domain: serves branch/PR previews at <preview>.preview.alejandroferran.dev
+      "pattern": "preview.alejandroferran.dev",
+      "custom_domain": true,
+      "previews_enabled": true,
+      "enabled": false
+    }
+  ],
+  // Public (non-secret) runtime vars.
+  // Note: NUXT_PUBLIC_TURNSTILE_SITE_KEY is intentionally public (shipped to the browser).
+  //
+  // Required Cloudflare Worker Secrets (NEVER commit these here; configure via
+  // Cloudflare Dashboard -> Worker -> Settings -> Variables and Secrets, or `npx wrangler secret put <NAME>`):
+  //   - NUXT_TURNSTILE_SECRET_KEY        (Turnstile server-side verification secret)
+  //   - NUXT_CLOUDFLARE_EMAIL_API_TOKEN  (Cloudflare Email Sending API token)
+  //   - NUXT_CLOUDFLARE_ACCOUNT_ID       (Cloudflare Account ID for Email Sending REST API)
+  "vars": {
+    "NUXT_PUBLIC_SITE_URL": "https://alejandroferran.dev",
+    "NUXT_CONTACT_FROM_EMAIL": "contact@alejandroferran.dev",
+    "NUXT_CONTACT_TO_EMAIL": "alejandroferran@proton.me",
+    "NUXT_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGXU_dhyy8xNLNyN"
+  },
+  "previews": {
+    // Non-secret vars are not inherited into previews; leave NUXT_PUBLIC_SITE_URL empty
+    // so preview deployments resolve canonicals/robots against their own preview origin.
+    // Configure the same Cloudflare Secrets above for previews if testing the contact form there.
+    "vars": {
+      "NUXT_PUBLIC_SITE_URL": "",
+      "NUXT_CONTACT_FROM_EMAIL": "contact@alejandroferran.dev",
+      "NUXT_CONTACT_TO_EMAIL": "alejandroferran@proton.me",
+      "NUXT_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGXU_dhyy8xNLNyN"
+    }
+  }
+}

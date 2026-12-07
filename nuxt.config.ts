@@ -92,5 +92,13 @@ export default defineNuxtConfig({
     '/about': { redirect: { to: '/cv', statusCode: 301 } },
   },
 
-  compatibilityDate: '2024-12-27'
+  nitro: {
+    preset: 'cloudflare_module',
+    cloudflare: {
+      deployConfig: false,
+      nodeCompat: true,
+    },
+  },
+
+  compatibilityDate: '2026-12-07'
 })
